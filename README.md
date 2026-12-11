@@ -9,9 +9,11 @@ As an independent Web3 builder specializing in techno-functional execution, my g
 
 ### 1. Upgraded Crowdfunding Protocol (`Crowdfunding.sol`)
 A secure, decentralized fundraising contract designed to handle conditional asset pooling without intermediaries.
-* **Core Mechanisms:** Implements automated target verification (`targetAmount`) and state isolation.
-* **Security & Optimization:** Uses individual contributor state-tracking via `mapping(address => uint256)` to prevent unauthorized withdrawals.
-* **Key Learning/Fix:** Engineered a strict boundary checking rule to prevent the common non-payable "Value Box Trap". It enforces zero-value states during standard execution loops to guarantee that functions meant to distribute funds out (`claimRefund`) never accidentally reject EVM transaction states due to incoming value mismatches.
+* **Core Mechanisms:** Implements automated minimum target verification (`targetAmount`), maximum boundary limits (`hardCap`), and state isolation.
+* **Security & Optimization:** Uses individual contributor state-tracking via `mapping(address => uint256)` to prevent unauthorized withdrawals, and enforces a Hard Cap boundary check (`require(totalRaised + msg.value <= hardCap)`) to prevent fund over-allocation.
+* **Modern Gas Safety:** Upgraded ETH transfers from deprecated `.transfer()` to low-level `.call{value: ...}("")` with strict return-value checks (`require(success)`) to ensure compatibility with smart contract wallets.
+* **Key Learning/Fix:** Engineered strict boundary checking rules to prevent the non-payable "Value Box Trap" during deployment and execution loops.
+
 
 ### 2. Custom ERC-20 Token Engine (`MyToken.sol`)
 A production-ready cryptocurrency implementation built upon industry-standard security foundations.
