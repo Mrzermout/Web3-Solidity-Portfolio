@@ -1,50 +1,45 @@
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.20;
 
-contract UpgradedCrowdfunding {
+contract HardCapCrowdfunding {
     address public owner;
-    uint256 public targetAmount;
+    uint256 public targetAmount; // Minimum goal needed
+    uint256 public hardCap;      // Maximum limit allowed
     uint256 public totalRaised;
     
-    // NEW: A dictionary to remember exactly how much each wallet address contributed
     mapping(address => uint256) public contributions;
 
-    constructor(uint256 _targetAmount) {
+    constructor(uint256 _targetAmount, uint256 _hardCap) {
+        require(_hardCap >= _targetAmount, "Hard cap must be >= target");
         owner = msg.sender;
         targetAmount = _targetAmount;
+        hardCap = _hardCap;
     }
 
     function contribute() public payable {
         require(msg.value > 0, "Send some ETH!");
+        require(totalRaised + msg.value <= hardCap, "Transaction exceeds Hard Cap limit");
         
-        // NEW: Record the money sent by this specific wallet
         contributions[msg.sender] += msg.value;
-        
         totalRaised += msg.value;
     }
 
     function withdraw() public {
         require(msg.sender == owner, "Not the owner");
         require(totalRaised >= targetAmount, "Target not reached");
+        
         (bool success, ) = payable(owner).call{value: address(this).balance}("");
         require(success, "Transfer failed");
     }
 
-    // NEW FUNCTION: Allow people to claim their money back if the goal wasn't met
     function claimRefund() public {
-        // Rule 1: You can only refund if the crowdfunding FAILED
         require(totalRaised < targetAmount, "Target was reached, no refunds!");
-        
-        // Rule 2: Check how much this specific user gave
         uint256 amountToRefund = contributions[msg.sender];
         require(amountToRefund > 0, "You did not contribute anything");
 
-        // Rule 3: Reset their balance to 0 BEFORE sending money (Security Best Practice!)
         contributions[msg.sender] = 0;
-
-        // Rule 4: Send the test Ether back to their wallet
-        (bool ok, ) = payable(msg.sender).call{value: amountToRefund}("");
-        require(ok, "Refund failed");
+        
+        (bool success, ) = payable(msg.sender).call{value: amountToRefund}("");
+        require(success, "Refund failed");
     }
 }
-
